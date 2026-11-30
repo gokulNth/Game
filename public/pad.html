@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1115"><title>Phone Controller</title>
+<style>
+:root{--bg:#0b1115;--card:#16232b;--line:rgba(255,255,255,.09);--fg:#eef2f1;--muted:#8fa2a8;--p0:#3d8bff;--p1:#ff5a4e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 4px}
+#badge{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;padding:6px 12px 6px 8px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+#badge i{width:12px;height:12px;border-radius:50%;background:#55656a}
+#badge.p0 i{background:var(--p0)}#badge.p1 i{background:var(--p1)}
+#status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+#status:before{content:"";width:8px;height:8px;border-radius:50%;background:#e8a23c}
+#status.ok:before{background:#4fd39a}
+#mid{display:flex;align-items:center;gap:10px}
+#radar{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle,#1b2e38 0,#101b21 70%);border:1px solid var(--line);position:relative;flex:none}
+#radar:before,#radar:after{content:"";position:absolute;background:rgba(255,255,255,.1)}
+#radar:before{left:50%;top:6px;bottom:6px;width:1px}#radar:after{top:50%;left:6px;right:6px;height:1px}
+#dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;left:50%;top:50%;border-radius:50%;background:#7fe0c0;box-shadow:0 0 10px #7fe0c0}
+#dot.low{background:#ffb04a;box-shadow:0 0 10px #ffb04a}
+#wheel{display:none;width:52px;height:52px;border:5px solid #ffd24a;border-radius:50%;position:relative}
+#wheel:before{content:"";position:absolute;left:50%;top:-5px;width:6px;height:13px;margin-left:-3px;background:#ff5a3c;border-radius:3px}
+#wheel:after{content:"";position:absolute;left:4px;right:4px;top:50%;height:4px;margin-top:-2px;background:#ffd24a}
+body.race #wheel{display:block}body.race #radar{display:none}
+#stv{font-size:13px;color:var(--muted);min-width:34px}
+#hint{text-align:center;padding:6px 18px 8px;min-height:40px;font-size:15px;font-weight:600;color:#ffd98a;line-height:1.3}
+#pad{flex:1;display:grid;gap:10px;padding:4px 12px 12px;min-height:0}
+.btn{position:relative;border-radius:22px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(180deg,#1d2f3a,#15232b);border:1px solid var(--line);box-shadow:0 5px 0 #0a1318;transition:transform .05s,filter .05s}
+.btn svg{width:min(9vw,34px);height:min(9vw,34px);stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.95}
+.btn b{font-size:min(5.4vw,22px);font-weight:900;letter-spacing:.03em}
+.btn small{font-size:11.5px;font-weight:600;opacity:.7;text-align:center;padding:0 6px}
+.btn.big svg{width:min(14vw,56px);height:min(14vw,56px)}.btn.big b{font-size:min(8vw,34px)}
+.btn.down{transform:translateY(4px);box-shadow:0 1px 0 #0a1318;filter:brightness(1.35)}
+.go{background:linear-gradient(180deg,#2fae78,#238a5e);border-color:#4fd39a}.red{background:linear-gradient(180deg,#d9483c,#a8342b);border-color:#ff7a6e}
+.blue{background:linear-gradient(180deg,#3d7dd6,#2c5da3);border-color:#6aa3f0}.amber{background:linear-gradient(180deg,#e18c2a,#b0691a);border-color:#ffb45a}
+.violet{background:linear-gradient(180deg,#6a4fe0,#4a35a8);border-color:#9a85ff}.dim{background:#121d24;color:#b8c8cc}
+.btn.sm b{font-size:min(4.2vw,17px)}.btn.sm svg{width:24px;height:24px}
+@media (orientation:landscape) and (max-height:520px){#hint,#hz{display:none}#top{padding:6px 12px 0}#radar,#wheel{width:38px;height:38px}#wheel{border-width:4px}#pad{gap:7px;padding:6px 10px 8px}.btn{gap:1px;border-radius:16px}.btn small{display:none}.btn svg{width:20px!important;height:20px!important}.btn b{font-size:15px!important}.btn.big b{font-size:24px!important}.btn.big svg{width:34px!important;height:34px!important}}
+.btn{overflow:hidden}
+#overlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;z-index:5}
+#overlay h1{margin:0;font-size:26px}#overlay p{margin:0;opacity:.75;max-width:340px;line-height:1.45}
+#go{font-size:20px;font-weight:800;padding:16px 42px;border-radius:16px;border:0;background:#2fae78;color:#fff}
+#err{color:#ff8a7a;font-size:14px;min-height:20px}
+#hz{font-size:11px;opacity:.4;text-align:center;padding-bottom:6px}
+</style></head><body>
+<div id="overlay"><h1>Phone controller</h1>
+<p id="msg">Tap Start, then allow motion access if asked. Hold the phone like a TV remote, screen facing you.</p>
+<button id="go">Start</button><div id="err"></div></div>
+<div id="top"><span id="badge"><i></i><span id="bt">Player ?</span></span>
+ <span id="mid"><div id="radar"><div id="dot"></div></div><div id="wheel"></div><span id="stv"></span></span>
+ <span id="status">connecting</span></div>
+<div id="hint">Point at the screen, then press CENTER</div>
+<div id="pad"></div>
+<div id="hz"></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var noGame=false,pkey=(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,16),ws=null,slot=-1,bits=0,ori=null,rate=null,sent=0,gotSensor=false,wake=null,layout='aim',kind='',stOff=0,stRaw=0,st=0,D2R=Math.PI/180;
+  var refY=null,refP=0,curY=0,curP=0;
+  var ICON={
+   fire:'<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+   swing:'<path d="M4 18c4-10 10-13 16-12M20 6l-5-1M20 6l-1 5"/>',
+   draw:'<path d="M5 4c6 3 6 13 0 16M5 12h14M15 8l4 4-4 4"/>',
+   reload:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+   prev:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',
+   pause:'<path d="M8 5v14M16 5v14"/>',
+   center:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>',
+   gas:'<path d="M12 19V5M6 11l6-6 6 6"/>',brake:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+   plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+   nitro:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+   cast:'<path d="M4 20L16 8M16 8l1-4 1 4 4 1-4 1-1 4-1-4-4-1z"/>',
+   dodge:'<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>'
+  };
+  // [area, bit, icon, label, sub, class]
+  var LAY={
+   aim:{p:'"a a" "a a" "b c"',pc:'1fr 1fr',pr:'2.2fr 2.2fr 1fr',l:'"a a b" "a a c"',lc:'1.4fr 1.4fr 1fr',lr:'1fr 1fr',
+     b:[['a',1,'swing','ACTION','swing / draw / fire','go big'],['b',2,'center','CENTER','recenter aim','dim sm'],['c',4,'pause','PAUSE','','dim sm']]},
+   duel:{p:'"a a" "a a" "b c"',pc:'1fr 1fr',pr:'2.2fr 2.2fr 1fr',l:'"a a b" "a a c"',lc:'1.4fr 1.4fr 1fr',lr:'1fr 1fr',
+     b:[['a',1,'fire','FIRE','after the bell','red big'],['b',2,'center','CENTER','recenter aim','dim sm'],['c',4,'pause','PAUSE','','dim sm']]},
+   wand:{p:'"a a" "a a" "d b" "c c"',pc:'1fr 1fr',pr:'2fr 2fr 1fr .8fr',l:'"a a d" "a a b" "a a c"',lc:'1.4fr 1.4fr 1fr',lr:'1fr 1fr 1fr',
+     b:[['a',1,'cast','CAST','hold, draw, release','violet big'],['d',8,'dodge','DODGE','','amber sm'],['b',2,'center','CENTER','recenter wand','dim sm'],['c',4,'pause','PAUSE','','dim sm']]},
+   gun:{p:'"a a" "a a" "d e" "f b" "c c"',pc:'1fr 1fr',pr:'2fr 2fr 1fr 1fr .8fr',l:'"a a d" "a a e" "a a f" "b c c"',lc:'1.4fr 1.4fr 1fr',lr:'1fr 1fr 1fr 1fr',
+     b:[['a',1,'fire','FIRE','aim with the phone','red big'],['d',8,'reload','RELOAD','or flick down + up','amber sm'],['e',16,'prev','GUN','previous','blue sm'],['f',32,'next','GUN','next','blue sm'],['b',2,'center','CENTER','','dim sm'],['c',4,'pause','PAUSE','','dim sm']]},
+   race:{p:'"u d" "n n" "k s" "x y"',pc:'1fr 1fr',pr:'1fr .8fr .7fr 2.4fr',l:'"x u y" "x d y" "x n y" "x k y" "x s y"',lc:'1.3fr 1fr 1.3fr',lr:'1fr 1fr 1fr .8fr .8fr',
+     b:[['x',2,'brake','BRAKE','','red big'],['y',1,'gas','GAS','','go big'],['u',8,'plus','GEAR +','up','blue sm'],['d',16,'minus','GEAR -','down','blue sm'],['n',32,'nitro','NITRO','','amber sm'],['k','wheelc','center','CENTER','wheel','dim sm'],['s',4,'pause','PAUSE','','dim sm']]}
+  };
+  var AIMLAB={tennis:['swing','SERVE / SWING','toss with A, then swing'],badminton:['swing','SERVE / SWING','toss with A, then swing'],cricket:['swing','SWING','hit the ball'],archery:['draw','DRAW','hold to draw, let go to shoot']};
+  var HINTS={aim:'Point at the screen, then press CENTER',duel:'Point the phone DOWN to holster',wand:'Hold the phone like a wand. CAST, draw a shape, release.',gun:'Aim like a gun. Flick down and up to reload.',race:'Hold like a steering wheel. CENTER if it pulls to one side.'};
+  function setStatus(t,ok){var s=$("status");s.textContent=t;s.className=ok?"ok":""}
+  function send(o){if(ws&&ws.readyState===1){if(slot>=0)o.p=slot;ws.send(JSON.stringify(o))}}
+  function svg(n){return '<svg viewBox="0 0 24 24">'+ICON[n]+'</svg>'}
+  function applyLayout(){
+    var d=LAY[layout]||LAY.aim,land=window.innerWidth>window.innerHeight,pad=$("pad");
+    var mm=function(t){return t.replace(/([\d.]+)fr/g,'minmax(0,$1fr)')};pad.style.gridTemplateAreas=land?d.l:d.p;pad.style.gridTemplateColumns=mm(land?d.lc:d.pc);pad.style.gridTemplateRows=mm(land?d.lr:d.pr);
+    pad.innerHTML="";
+    d.b.forEach(function(x){
+      var el=document.createElement("div"),ic=x[2],lab=x[3],sub=x[4];
+      if(layout==='aim'&&x[0]==='a'&&AIMLAB[kind]){ic=AIMLAB[kind][0];lab=AIMLAB[kind][1];sub=AIMLAB[kind][2]}
+      el.className="btn "+x[5];el.style.gridArea=x[0];el.innerHTML=svg(ic)+'<b>'+lab+'</b>'+(sub?'<small>'+sub+'</small>':'');
+      bind(el,x[1]);pad.appendChild(el);
+    });
+    document.body.classList.toggle("race",layout==='race');
+  }
+  function bind(el,bit){
+    if(bit==='wheelc'){
+      var cd=function(e){e.preventDefault();stOff=stRaw;el.classList.add("down");if(navigator.vibrate)navigator.vibrate(15)},cu=function(e){e.preventDefault();el.classList.remove("down")};
+      el.addEventListener("touchstart",cd,{passive:false});el.addEventListener("touchend",cu,{passive:false});el.addEventListener("mousedown",cd);el.addEventListener("mouseup",cu);return;
+    }
+    function dn(e){e.preventDefault();bits|=bit;el.classList.add("down");if(bit===2)refY=null;send({t:"b",b:bits});if(navigator.vibrate)navigator.vibrate(8)}
+    function up(e){e.preventDefault();bits&=~bit;el.classList.remove("down");send({t:"b",b:bits})}
+    el.addEventListener("touchstart",dn,{passive:false});el.addEventListener("touchend",up,{passive:false});el.addEventListener("touchcancel",up,{passive:false});
+    el.addEventListener("mousedown",dn);window.addEventListener("mouseup",function(){if(bits&bit)up({preventDefault:function(){}})});
+  }
+  function setLayout(l,k){layout=LAY[l]?l:'aim';if(k!==undefined)kind=k;$("hint").textContent=HINTS[layout]||'';applyLayout()}
+  function connect(){
+    var proto=location.protocol==="https:"?"wss://":"ws://";
+    ws=new WebSocket(proto+location.host+"/ws?role=pad"+(pkey?"&k="+pkey:""));
+    ws.onopen=function(){setStatus("connected",true)};
+    ws.onclose=function(){if(noGame){noGame=false;return}setStatus("reconnecting");setTimeout(connect,1000)};
+    ws.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(x){return}
+      if(m.t==="hello"){slot=m.p;var b=$("badge");$("bt").textContent="Player "+(slot+1);b.className="p"+slot;send({t:"b",b:bits})}
+      else if(m.t==="full"){setStatus("game is full (2 phones max)")}
+      else if(m.t==="noroom"){setStatus("no game found");noGame=true;$("overlay").style.display="flex";$("go").textContent="Try again";$("err").textContent="Open the controller link or QR code from the game's Connect phone panel.";}
+      else if(m.t==="vib"){if(navigator.vibrate)navigator.vibrate(m.ms||30)}
+      else if(m.t==="ui"){if(m.layout)setLayout(m.layout,m.kind);if(m.text!==undefined)$("hint").textContent=m.text||""}
+      else if(m.t==="center"){stOff=stRaw;refY=null;if(navigator.vibrate)navigator.vibrate(15)}};
+  }
+  function screenAngle(){var a=(screen.orientation&&screen.orientation.angle!=null)?screen.orientation.angle:(window.orientation||0);return((a%360)+360)%360}
+  function wheelAngle(o){var b=o[1]*D2R,g=o[2]*D2R,ux=-Math.cos(b)*Math.sin(g),uy=Math.sin(b),a=screenAngle(),sx,sy;
+    if(a===90){sx=-uy;sy=ux}else if(a===270){sx=uy;sy=-ux}else if(a===180){sx=-ux;sy=-uy}else{sx=ux;sy=uy}
+    return Math.atan2(-sx,sy)/D2R}
+  function wrap(a){while(a>180)a-=360;while(a<-180)a+=360;return a}
+  function onOri(e){if(e.alpha==null)return;gotSensor=true;ori=[e.alpha,e.beta,e.gamma];stRaw=wheelAngle(ori);var d=wrap(stRaw-stOff);st=Math.max(-1,Math.min(1,d/45));
+    if(layout==='race'){$('wheel').style.transform='rotate('+Math.max(-90,Math.min(90,d*2))+'deg)';$('stv').textContent=Math.round(d)+'°'}
+    else{ // aim radar: same maths as the game, cosmetic only
+      var a=ori[0]*D2R,b=ori[1]*D2R,east=-Math.sin(a)*Math.cos(b),north=Math.cos(a)*Math.cos(b),up=Math.sin(b);
+      var y=Math.atan2(east,north)/D2R,p=Math.asin(Math.max(-1,Math.min(1,up)))/D2R;
+      if(refY===null){refY=y;refP=p}
+      var dy=wrap(y-refY),dp=p-refP,dot=$("dot");
+      dot.style.left=(50+Math.max(-1,Math.min(1,dy/40))*38)+"%";dot.style.top=(50-Math.max(-1,Math.min(1,dp/40))*38)+"%";
+      dot.className=dp<-20?"low":"";
+    }}
+  function onMot(e){var r=e.rotationRate;if(r&&r.alpha!=null)rate=[r.alpha,r.beta,r.gamma]}
+  function pump(){
+    if(ori&&ws&&ws.readyState===1&&slot>=0){var m={t:"s",o:ori,b:bits};if(layout==='race')m.st=st;if(rate)m.r=rate;send(m);sent++}
+    requestAnimationFrame(pump);
+  }
+  setInterval(function(){$("hz").textContent=gotSensor?"motion sensors OK":"waiting for motion sensors..."},1000);
+  window.addEventListener("resize",applyLayout);
+  function start(){
+    if(ws){try{ws.onclose=null;ws.close()}catch(x){}ws=null;if(gotSensor){$("overlay").style.display="none";connect();return}}
+    $("err").textContent="";
+    function ready(){
+      window.addEventListener("deviceorientation",onOri);window.addEventListener("devicemotion",onMot);
+      $("overlay").style.display="none";connect();requestAnimationFrame(pump);
+      if(navigator.wakeLock&&navigator.wakeLock.request)navigator.wakeLock.request("screen").then(function(w){wake=w}).catch(function(){});
+      document.addEventListener("visibilitychange",function(){if(!document.hidden&&navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})});
+      setTimeout(function(){if(!gotSensor)setStatus("no motion sensor data")},3000);
+    }
+    var DO=window.DeviceOrientationEvent,DM=window.DeviceMotionEvent;
+    if(DO&&typeof DO.requestPermission==="function"){
+      DO.requestPermission().then(function(r){
+        if(r!=="granted"){$("err").textContent="Motion access was denied. Close this tab, reopen, and tap Allow.";return}
+        if(DM&&typeof DM.requestPermission==="function")DM.requestPermission().catch(function(){});
+        ready();
+      }).catch(function(e){$("err").textContent="Could not enable motion: "+e.message});
+    }else{
+      if(!window.isSecureContext)$("err").textContent="Not on HTTPS, gyroscope may be blocked. Use the https:// address shown on the laptop.";
+      ready();
+    }
+  }
+  setLayout('aim');
+  $("go").addEventListener("click",start);
+  document.addEventListener("contextmenu",function(e){e.preventDefault()});
+})();
+</script></body></html>
