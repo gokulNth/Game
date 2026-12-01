@@ -66,6 +66,12 @@ You do not need a second device. Pick whichever fits:
 - Game is slow: lower the window size or close other tabs; resolution adapts automatically.
 - Aim feels too fast or slow: change Sensitivity in the menu.
 
+## On-screen controls update
+
+- **Wizard Duel:** tap SHIELD, FIRE, BOLT or HEAL to cast (no drawing needed); the two round buttons dodge left or right.
+- **Cricket:** tap LEFT, STRAIGHT or RIGHT to play a shot as the ball arrives (tapping the screen also plays straight). Toggle LOFT first to hit it in the air. When bowling, press RUN UP, then a direction button to deliver.
+- **Cricket overs:** choose 1 to 5 overs in the menu. Wickets scale with overs (overs + 1).
+
 ## Deploy on Render
 
 1. Push this folder to a GitHub repository.
