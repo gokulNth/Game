@@ -1,5 +1,5 @@
 "use strict";
-/* Cricket: one over (6 balls, 2 wickets) each. Phone swing = bat swing, or bowling arm in two-player. */
+/* Cricket: 1 to 5 overs (6 balls each) per side. Phone swing = bat swing, or bowling arm in two-player. */
 (function () {
   var L = window.LPS, E = L.E, clamp = E.clamp, lerp = E.lerp, rnd = E.rnd, part = E.part;
   var BOX = E.mesh.box(), ICO = E.mesh.ico(), CYL = E.mesh.cyl(8, 1), CYL6 = E.mesh.cyl(6, 1);
@@ -7,7 +7,7 @@
   var ZS = -10.06, ZB = 10.06;       // batter stumps / bowler stumps
   var ZBAT = -9.2;                    // where the bat meets the ball
   var G0 = 9.81, BR = 0.1, RAD = 62;
-  var BALLS = 6, WICKETS = 2;
+  var BALLS = 6;
   var FIELD = [[-7, -7], [6, -5], [-19, 4], [19, 3], [-30, -18], [31, -16], [-22, 28], [22, 27], [0, 48], [-2, -46], [-40, 6], [40, 8]];
   var KEEPER = [0.1, -13.4];
   var DIFF = [{ sp: [17, 23], line: 0.9, w: [3, 5, 2] }, { sp: [21, 29], line: 0.7, w: [4, 5, 2] }, { sp: [26, 35], line: 0.5, w: [4, 5, 1] }];
@@ -16,7 +16,7 @@
     this.G = G; this.sky = { top: "#4a98dc", haze: "#d4e8f4", ground: "#4e9e4b" };
     this.statBG = []; this.statFG = [];
     this.build();
-    this.now = 0; this.inn = 0; this.runs = [0, 0]; this.wk = [0, 0]; this.balls = BALLS;
+    this.now = 0; this.inn = 0; this.runs = [0, 0]; this.wk = [0, 0]; this.overs = Math.max(1, Math.min(5, G.overs || 1)); this.maxBalls = BALLS * this.overs; this.maxWk = this.overs + 1; this.balls = this.maxBalls;
     this.over = false; this.msg = { text: "", sub: "", life: 0 };
     this.ball = { x: 0, y: 2, z: 17, vx: 0, vy: 0, vz: 0, bounces: 0, edge: false, t: 0 };
     this.debris = []; this.stumpsDown = 0; this.batAnim = 0; this.batDir = 1; this.armT = -1;
@@ -32,8 +32,8 @@
   Cricket.prototype.humanBowl = function () { return this.G.mode === 2 ? this.G.players[this.bowlIdx()].ctrl : null; };
   Cricket.prototype.readyText = function () {
     return this.G.mode === 1
-      ? ["You bat for one over: 6 balls, 2 wickets.", "Hold the phone like a TV remote, pointing at the screen. Swing it as the ball reaches you.", "Aim left or right to place the shot. Swing upward to loft it. Hit it over the rope for 6."]
-      : ["Each player bats for one over, then you swap. Most runs wins.", "Batter: swing the phone as the ball reaches you. Point left or right to place the shot.", "Bowler: press A to run up, then swing your arm. Point left or right for line, up or down for length."];
+      ? ["You bat for " + (this.overs === 1 ? "one over" : this.overs + " overs") + ": " + this.maxBalls + " balls, " + this.maxWk + " wickets.", "Hold the phone like a TV remote, pointing at the screen. Swing it as the ball reaches you.", "Aim left or right to place the shot. Swing upward to loft it. Hit it over the rope for 6."]
+      : ["Each player bats for " + (this.overs === 1 ? "one over" : this.overs + " overs") + ", then you swap. Most runs wins.", "Batter: swing the phone as the ball reaches you. Point left or right to place the shot.", "Bowler: press A to run up, then swing your arm. Point left or right for line, up or down for length."];
   };
 
   Cricket.prototype.build = function () {
@@ -265,10 +265,10 @@
   Cricket.prototype.afterResult = function () {
     var G = this.G;
     this.lastShot = false;
-    var inningsOver = this.balls <= 0 || this.wk[this.inn] >= WICKETS;
+    var inningsOver = this.balls <= 0 || this.wk[this.inn] >= this.maxWk;
     if (!inningsOver) { this.nextBall(); return; }
     if (G.mode === 1 || this.inn === 1) { this.over = true; G.finish(this.resultObj()); this.state = "over"; return; }
-    this.inn = 1; this.balls = BALLS;
+    this.inn = 1; this.balls = this.maxBalls;
     this.say("Innings break", G.players[1].name + " bats next. Target: " + (this.runs[0] + 1), 3);
     this.nextBall(); this.state = "wait"; this.t = -1.5;
   };
@@ -383,7 +383,7 @@
     ctx.fillStyle = "#fff"; ctx.font = "800 " + s * 1.8 + "px system-ui,sans-serif";
     ctx.fillText(this.runs[this.inn] + " / " + this.wk[this.inn], vp.x + s * 1.4, vp.y + s * 2.1);
     ctx.font = "600 " + s * 0.95 + "px system-ui,sans-serif"; ctx.fillStyle = "#9cd0ff";
-    ctx.fillText((this.G.mode === 2 ? this.G.players[this.batIdx()].name + " batting   " : "") + "Balls left " + this.balls, vp.x + s * 1.4, vp.y + s * 3.55);
+    ctx.fillText((this.G.mode === 2 ? this.G.players[this.batIdx()].name + " batting   " : "") + "Balls left " + this.balls + "   Wkts " + this.wk[this.inn] + "/" + this.maxWk, vp.x + s * 1.4, vp.y + s * 3.55);
     // ball marker
     if ((this.state === "flight") && batting) {
       var pr = E.project(cam, vp, b.x, b.y, b.z);
