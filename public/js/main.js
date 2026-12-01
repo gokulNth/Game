@@ -18,11 +18,11 @@
     { id: "bike", name: "Bike Racing", race: true, pad: "race", blurb: "Lean into corners. Gears, brake and nitro.", make: function (G) { return new L.Racing(G, "bike"); } }
   ].filter(function (s) { return s.id === "tennis" || s.id === "badminton" || (s.id === "cricket" && L.Cricket) || (s.id === "archery" && L.Archery) || (s.id === "wand" && L.Wand) || (s.id === "duel" && L.Duel) || (s.id === "zombie" && L.Zombie) || (s.race && L.Racing); });
 
-  var META = {"tennis": {"tag": "Swing", "modes": "1P \u00b7 2P", "how": "Toss with A, then swing the phone like a racket. Aim by pointing the phone."}, "badminton": {"tag": "Swing", "modes": "1P \u00b7 2P", "how": "Lob, drive and smash. Swing up for a lift, down for a smash."}, "cricket": {"tag": "Swing", "modes": "1P \u00b7 2P", "how": "Bat against the bowler by swinging at the ball. In 2P you swap roles."}, "archery": {"tag": "Aim + release", "modes": "1P \u00b7 2P", "how": "Hold A to draw, hold B to steady, release to shoot. Watch the wind."}, "duel": {"tag": "Aim + A", "modes": "1P \u00b7 CO-OP", "how": "Holster, wait for the bell, flick up, aim and press A. Co-op: two outlaws at once."}, "zombie": {"tag": "Aim + reload", "modes": "1P \u00b7 CO-OP", "how": "Aim with the phone, A to fire. Reload with D or flick down and up. Switch guns with E / F."}, "wand": {"tag": "Draw shapes", "modes": "1P \u00b7 2P", "how": "Hold A and draw a shape in the air: circle shield, triangle fireball, Z lightning, V heal."}, "car": {"tag": "Tilt to steer", "modes": "1P \u00b7 2P", "how": "Hold the phone like a wheel. Gas, brake, gears and nitro on the buttons."}, "bike": {"tag": "Tilt to lean", "modes": "1P \u00b7 2P", "how": "Lean into corners. Gas, brake, gears and nitro on the buttons."}};
+  var META = {"tennis": {"tag": "Swing", "modes": "1P \u00b7 2P", "how": "Toss with A, then swing the phone like a racket. Aim by pointing the phone."}, "badminton": {"tag": "Swing", "modes": "1P \u00b7 2P", "how": "Lob, drive and smash. Swing up for a lift, down for a smash."}, "cricket": {"tag": "Swing", "modes": "1P \u00b7 2P", "how": "Bat against the bowler by swinging at the ball. Pick 1 to 5 overs. In 2P you swap roles."}, "archery": {"tag": "Aim + release", "modes": "1P \u00b7 2P", "how": "Hold A to draw, hold B to steady, release to shoot. Watch the wind."}, "duel": {"tag": "Aim + A", "modes": "1P \u00b7 CO-OP", "how": "Holster, wait for the bell, flick up, aim and press A. Co-op: two outlaws at once."}, "zombie": {"tag": "Aim + reload", "modes": "1P \u00b7 CO-OP", "how": "Aim with the phone, A to fire. Reload with D or flick down and up. Switch guns with E / F."}, "wand": {"tag": "Draw shapes", "modes": "1P \u00b7 2P", "how": "Hold A and draw a shape in the air: circle shield, triangle fireball, Z lightning, V heal."}, "car": {"tag": "Tilt to steer", "modes": "1P \u00b7 2P", "how": "Hold the phone like a wheel. Gas, brake, gears and nitro on the buttons."}, "bike": {"tag": "Tilt to lean", "modes": "1P \u00b7 2P", "how": "Lean into corners. Gas, brake, gears and nitro on the buttons."}};
   SPORTS.forEach(function (s) { var m = META[s.id] || {}; s.tag = m.tag; s.modes = m.modes; s.how = m.how || s.blurb; });
 
   var G = {
-    mode: 1, diff: 1, auto: false, sport: null, sel: SPORTS[0], state: "menu",
+    mode: 1, diff: 1, overs: 1, auto: false, sport: null, sel: SPORTS[0], state: "menu",
     players: [{ ctrl: Input.ctrls[0], name: "You" }, { ctrl: Input.ctrls[1], name: "CPU" }],
     layout: function (w, h) {
       if (G.mode === 1) return [{ x: 0, y: 0, w: w, h: h }];
@@ -38,7 +38,7 @@
   // ----------------------------------------------------------- settings
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem("lps") || "{}"); } catch (e) { saved = {}; }
-  function save() { try { localStorage.setItem("lps", JSON.stringify({ sport: G.sel.id, mode: G.mode, diff: G.diff, auto: G.auto, look: G.look, ctl: L.Touch.forced ? 1 : 0, sens: $("sens").value })); } catch (e) { /* optional */ } }
+  function save() { try { localStorage.setItem("lps", JSON.stringify({ sport: G.sel.id, mode: G.mode, diff: G.diff, overs: G.overs, auto: G.auto, look: G.look, ctl: L.Touch.forced ? 1 : 0, sens: $("sens").value })); } catch (e) { /* optional */ } }
 
   // -------------------------------------------------------------- audio
   var ac = null;
@@ -130,20 +130,25 @@
     var b = document.createElement("button");
     b.type = "button"; b.className = "sport"; b.setAttribute("aria-pressed", "false"); b.dataset.id = s.id;
     b.innerHTML = "<div class='im'><img src='img/" + s.id + ".jpg' alt='' loading='lazy'><div class='tags'><i>" + (s.modes || "") + "</i>" + (s.tag ? "<i>" + s.tag + "</i>" : "") + "</div></div><div class='tx'><b>" + s.name + "</b><small>" + s.blurb + "</small></div>";
-    b.addEventListener("click", function () { selectSport(s); });
+    b.addEventListener("click", function () { selectSport(s); openSetup(); });
     sportsEl.appendChild(b);
   });
   function selectSport(s) {
     G.sel = s;
     Array.prototype.forEach.call(sportsEl.children, function (b) { b.setAttribute("aria-pressed", b.dataset.id === s.id ? "true" : "false"); });
-    $("selName").textContent = s.name; $("selHow").textContent = s.how || s.blurb;
+    $("selName").textContent = s.name; $("selHow").textContent = s.how || s.blurb; $("selImg").src = "img/" + s.id + ".jpg";
     updateDiffVisibility(); save();
   }
+  function openSetup() { $("setup").hidden = false; refreshStart(); var s = $("start"); try { s.focus(); } catch (e) { /* optional */ } }
+  function closeSetup() { $("setup").hidden = true; }
+  $("setupX").addEventListener("click", closeSetup);
+  $("setup").addEventListener("click", function (e) { if (e.target === $("setup")) closeSetup(); });
   $("phoneBtn").addEventListener("click", function () { $("phonePop").hidden = !$("phonePop").hidden; });
   function updateDiffVisibility() {
     var m2 = $("modeSeg").children[1]; if (m2) m2.textContent = G.sel.coop ? "2 players (co-op)" : "2 players";
     $("sensWrap").style.display = ""; 
     $("diffWrap").style.display = (G.sel.id === "archery") ? "none" : "";
+    $("oversWrap").style.display = G.sel.id === "cricket" ? "" : "none";
     $("gearWrap").style.display = G.sel.race ? "" : "none"; $("sensWrap").style.display = G.sel.race ? "none" : "";
   }
   function bindSeg(id, fn) {
@@ -157,6 +162,7 @@
   function setSeg(id, v) { Array.prototype.forEach.call($(id).children, function (x) { x.className = parseInt(x.dataset.v, 10) === v ? "on" : ""; }); }
   bindSeg("modeSeg", function (v) { G.mode = v; refreshStart(); save(); });
   bindSeg("diffSeg", function (v) { G.diff = v; save(); });
+  bindSeg("oversSeg", function (v) { G.overs = v; save(); });
   bindSeg("ctlSeg", function (v) { L.Touch.forced = v === 1; save(); refreshStart(); });
   G.look = 0; bindSeg("lookSeg", function (v) { G.look = v; save(); });
   bindSeg("gearSeg", function (v) { G.auto = v === 1; save(); });
@@ -224,7 +230,7 @@
     L.E.cel = G.look === 1; // 0 = realistic, 1 = cel-shaded; scenes bake their lighting when built
     G.sport = G.sel.make(G);
     G.state = "ready"; readySet = {};
-    show("menu", false); show("over", false); show("pause", false); show("ready", true); $("esc").hidden = true;
+    show("menu", false); closeSetup(); show("over", false); show("pause", false); show("ready", true); $("esc").hidden = true;
     $("rtitle").textContent = G.sel.name + (G.mode === 2 ? " : two players" : "");
     $("rlines").innerHTML = (G.sport.readyText ? G.sport.readyText() : []).map(function (t) { return "<li>" + t + "</li>"; }).join("");
     if (Input.ctrls[0].kind !== "pad") { var kh = G.sel.race ? "Keyboard: W / S gas and brake, A / D steer, E / Q gears, Space nitro. On a phone: use the on-screen buttons (TILT steers with the phone)." : "Keyboard: arrows or WASD aim, Space = A, Enter = swing, B recenter, Esc pause" + (G.sel.id === "zombie" ? ", R reload, Q / E change gun" : G.sel.id === "duel" ? ", H holster" : G.sel.id === "wand" ? ", F dodge (hold Space to cast)" : "") + ". On a phone: drag to aim and use the on-screen buttons."; $("rlines").innerHTML += "<li>" + kh + "</li>"; }
@@ -268,7 +274,7 @@
   $("pmenu").addEventListener("click", toMenu);
   $("oagain").addEventListener("click", startSport);
   $("omenu").addEventListener("click", toMenu);
-  window.addEventListener("keydown", function (e) {
+  window.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("setup").hidden) { closeSetup(); return; }
     if (e.code === "Escape") { if (G.state === "play") pause(); else if (G.state === "paused") resume(); }
     if (e.code === "Enter" && G.state === "ready") $("rgo").click();
   });
@@ -313,12 +319,13 @@
   if (saved.sport) { var s0 = SPORTS.filter(function (s) { return s.id === saved.sport; })[0]; if (s0) G.sel = s0; }
   if (saved.mode) { G.mode = saved.mode; setSeg("modeSeg", G.mode); }
   if (saved.ctl) { L.Touch.forced = true; setSeg("ctlSeg", 1); }
+  if (saved.overs) { G.overs = saved.overs; setSeg("oversSeg", G.overs); }
   if (saved.look !== undefined) { G.look = saved.look; setSeg("lookSeg", G.look); }
   if (saved.diff !== undefined) { G.diff = saved.diff; setSeg("diffSeg", G.diff); }
   if (saved.auto) { G.auto = true; setSeg("gearSeg", 1); }
   if (saved.sens) { $("sens").value = saved.sens; }
   Input.setSens(parseInt($("sens").value, 10) / 100);
-  selectSport(G.sel);
+  selectSport(G.sel); Array.prototype.forEach.call(sportsEl.children, function (b) { b.setAttribute("aria-pressed", "false"); });
 
   Input.bindMouse(canvas);
   Input.connect();
