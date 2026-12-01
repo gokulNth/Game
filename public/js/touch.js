@@ -5,7 +5,7 @@
 (function () {
   var L = window.LPS, Input = L.Input, clamp = L.E.clamp;
   var T = { forced: false, active: false }, root, stage, built = "", held = {}, c0 = Input.ctrls[0], dragId = null, last = { x: 0, y: 0, t: 0 }, down = null;
-  var steerL = false, steerR = false, tilt = { on: false, st: 0, off: 0, raw: 0 }, holstered = true, cfg = null;
+  var loftOn = false, steerL = false, steerR = false, tilt = { on: false, st: 0, off: 0, raw: 0 }, holstered = true, cfg = null;
 
   var css = document.createElement("style");
   css.textContent = [
@@ -13,6 +13,7 @@
     "#tc .stage{position:absolute;inset:0;touch-action:none}",
     "#tc .b{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:calc(var(--u)*3.2);background:rgba(18,30,38,.55);border:2px solid rgba(255,255,255,.28);color:#fff;font:800 calc(var(--u)*2.6)/1.1 Inter,system-ui,sans-serif;letter-spacing:.03em;touch-action:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}",
     "#tc .b small{font-size:calc(var(--u)*1.7);font-weight:600;opacity:.75}",
+    "#tc .b.sel{background:rgba(225,140,42,.9);border-color:#fff}",
     "#tc .b.on{background:rgba(255,255,255,.4);transform:scale(.94)}",
     "#tc .b.go{background:rgba(47,174,120,.55);border-color:#4fd39a}#tc .b.red{background:rgba(217,72,60,.55);border-color:#ff7a6e}",
     "#tc .b.blue{background:rgba(61,125,214,.55);border-color:#6aa3f0}#tc .b.amber{background:rgba(225,140,42,.58);border-color:#ffb45a}#tc .b.violet{background:rgba(106,79,224,.58);border-color:#9a85ff}",
@@ -37,7 +38,19 @@
     aim: { sens: 1, tap: true, b: [["A", "ACTION", "toss / serve", 1, box("3%", "6%", U + "17)", U + "17)"), "go round"], ["S", "SWING", "", "swing", box("3%", "calc(6% + " + U + "19))", U + "13)", U + "13)"), "blue round"]] },
     archery: { sens: 0.5, b: [["A", "DRAW", "hold, release", 1, box("3%", "6%", U + "18)", U + "18)"), "go round"], ["B", "STEADY", "hold", 2, box("calc(3% + " + U + "20))", "6%", U + "13)", U + "13)"), "blue round"]] },
     duel: { sens: 0.8, b: [["A", "FIRE", "", 1, box("3%", "6%", U + "19)", U + "19)"), "red round"], ["H", "HOLSTER", "tap to draw", "holster", boxL("3%", "6%", U + "20)", U + "13)"), "amber"]] },
-    wand: { sens: 1.6, b: [["A", "CAST", "hold + draw", 1, boxL("3%", "6%", U + "19)", U + "19)"), "violet round"], ["D", "DODGE", "", 8, boxL("calc(3% + " + U + "21))", "6%", U + "13)", U + "13)"), "amber round"]] },
+    wand: { sens: 1, noAim: true, b: [
+      ["S", "SHIELD", "25", "sp:shield", box("calc(3% + " + U + "19))", "calc(6% + " + U + "19))", U + "17)", U + "17)"), "blue round"],
+      ["F", "FIRE", "30", "sp:fire", box("3%", "calc(6% + " + U + "19))", U + "17)", U + "17)"), "red round"],
+      ["B", "BOLT", "20", "sp:bolt", box("calc(3% + " + U + "19))", "6%", U + "17)", U + "17)"), "violet round"],
+      ["H", "HEAL", "35", "sp:heal", box("3%", "6%", U + "17)", U + "17)"), "go round"],
+      ["L", "<", "dodge", "dg:-1", boxL("3%", "6%", U + "15)", U + "15)"), "amber round"],
+      ["R", ">", "dodge", "dg:1", boxL("calc(3% + " + U + "17))", "6%", U + "15)", U + "15)"), "amber round"]] },
+    cricket: { sens: 1, noAim: true, shotTap: true, b: [
+      ["L", "<", "LEFT", "shot:-1", boxL("3%", "6%", U + "17)", U + "17)"), "blue round"],
+      ["C", "^", "STRAIGHT", "shot:0", boxL("calc(3% + " + U + "19))", "6%", U + "17)", U + "17)"), "go round"],
+      ["R", ">", "RIGHT", "shot:1", boxL("calc(3% + " + U + "38))", "6%", U + "17)", U + "17)"), "blue round"],
+      ["O", "LOFT", "up in the air", "loft", box("3%", "6%", U + "17)", U + "17)"), "amber round"],
+      ["A", "RUN UP", "bowling", 1, box("3%", "calc(6% + " + U + "19))", U + "15)", U + "11)"), "red"]] },
     gun: { sens: 0.55, b: [["A", "FIRE", "", 1, box("3%", "6%", U + "19)", U + "19)"), "red round"], ["D", "RELOAD", "", 8, box("calc(3% + " + U + "21))", "6%", U + "13)", U + "13)"), "amber round"], ["E", "GUN -", "", 16, box("calc(3% + " + U + "21))", "calc(6% + " + U + "15))", U + "11)", U + "9)"), "blue"], ["F", "GUN +", "", 32, box("3%", "calc(6% + " + U + "21))", U + "11)", U + "9)"), "blue"]] },
     race: { sens: 0, b: [["L", "<", "", "steerL", boxL("3%", "6%", U + "17)", U + "17)"), "round"], ["R", ">", "", "steerR", boxL("calc(3% + " + U + "19))", "6%", U + "17)", U + "17)"), "round"],
       ["G", "GAS", "", 1, box("2%", "5%", U + "17)", U + "19)"), "go"], ["B", "BRAKE", "", 2, box("calc(2% + " + U + "19))", "5%", U + "14)", U + "13)"), "red"], ["N", "NITRO", "", 32, box("calc(2% + " + U + "35))", "5%", U + "12)", U + "13)"), "amber"],
@@ -52,9 +65,9 @@
   function build(layout, key) {
     Array.prototype.slice.call(root.children).forEach(function (n) { if (n !== stage) root.removeChild(n); });
     held = {}; steerL = steerR = false; cfg = LAY[layout] || LAY.aim; holstered = false;
-    var list = cfg.b.concat([BTN.pause, BTN.full]);
+    var list = cfg.b.concat([BTN.pause, BTN.full]), tp = cfg.noAim ? "top:24%" : "top:12%";
     list.forEach(function (d) {
-      var el = document.createElement("div"); el.className = "b " + d[5]; el.style.cssText = d[4]; el.innerHTML = d[1] + (d[2] ? "<small>" + d[2] + "</small>" : "");
+      var el = document.createElement("div"); el.className = "b " + d[5]; el.style.cssText = d[4].replace("top:12%", tp); el.innerHTML = d[1] + (d[2] ? "<small>" + d[2] + "</small>" : "");
       el.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } press(d, el, true); });
       var up = function (e) { e.preventDefault(); press(d, el, false); };
       el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
@@ -65,15 +78,27 @@
   function press(d, el, on) {
     var a = d[3];
     if (typeof a === "number") { held[a] = on; el.classList.toggle("on", on); applyMask(); if (on && navigator.vibrate) navigator.vibrate(8); return; }
-    el.classList.toggle("on", on);
+    if (a !== "loft") el.classList.toggle("on", on);
     if (a === "steerL") steerL = on; else if (a === "steerR") steerR = on;
     if (!on) return;
     c0.kind = "mouse"; c0.connected = true; c0.touch = true;
     if (a === "pause") c0.cDown = true;
     else if (a === "swing") swing();
+    else if (a.indexOf("sp:") === 0) { c0.spellReq = a.slice(3); if (navigator.vibrate) navigator.vibrate(10); }
+    else if (a.indexOf("dg:") === 0) { c0.dodgeReq = +a.slice(3); }
+    else if (a.indexOf("shot:") === 0) shot(+a.slice(5));
+    else if (a === "loft") { loftOn = !loftOn; el.classList.toggle("sel", loftOn); el.lastChild.textContent = loftOn ? "ON" : "up in the air"; return; }
     else if (a === "holster") { holstered = !holstered; c0.pitch = holstered ? -20 : -2.6; c0.yaw = 0; el.firstChild.nodeValue = holstered ? "DRAW" : "HOLSTER"; }
     else if (a === "full") { try { var de = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (de.requestFullscreen) de.requestFullscreen(); } catch (x) { /* optional */ } }
     else if (a === "tilt") toggleTilt(el);
+  }
+  // Cricket: one tap = one shot (or one delivery). Direction from the button, loft from the LOFT toggle.
+  function shot(dir) {
+    var lo = loftOn;
+    c0.yaw = dir * 30; c0.pitch = lo ? 14 : -1; c0.yawVel = dir * 300; c0.pitchVel = lo ? 280 : 0;
+    c0.fireSwing(720, dir * 300 || 300, c0.pitchVel);
+    loftOn = false; Array.prototype.forEach.call(root.querySelectorAll(".b.sel"), function (n) { n.classList.remove("sel"); n.lastChild.textContent = "up in the air"; });
+    setTimeout(function () { c0.yaw = 0; c0.pitch = 0; c0.yawVel = c0.pitchVel = 0; }, 380);
   }
   function swing() {
     var yv = Math.abs(c0.yawVel) > 40 ? c0.yawVel : 300;
@@ -86,7 +111,7 @@
     last.x = e.clientX; last.y = e.clientY; last.t = performance.now(); down = { x: e.clientX, y: e.clientY, t: last.t, moved: 0 };
   });
   stage.addEventListener("pointermove", function (e) {
-    if (e.pointerId !== dragId || !cfg) return; e.preventDefault();
+    if (e.pointerId !== dragId || !cfg || cfg.noAim) return; e.preventDefault();
     var W = window.innerWidth, H = window.innerHeight, t = performance.now(), dt = Math.max(0.008, (t - last.t) / 1000), dx = e.clientX - last.x, dy = e.clientY - last.y, s = cfg.sens || 1;
     last.x = e.clientX; last.y = e.clientY; last.t = t; if (down) down.moved += Math.abs(dx) + Math.abs(dy);
     c0.kind = "mouse"; c0.connected = true; c0.touch = true;
@@ -95,7 +120,8 @@
   });
   function endDrag(e) {
     if (e.pointerId !== dragId) return; dragId = null;
-    if (down && cfg && cfg.tap && down.moved < 14 && performance.now() - down.t < 280) { c0.kind = "mouse"; c0.connected = true; c0.touch = true; swing(); }
+    if (down && cfg && cfg.shotTap && down.moved < 14) { c0.kind = "mouse"; c0.connected = true; c0.touch = true; shot(0); }
+    else if (down && cfg && cfg.tap && down.moved < 14 && performance.now() - down.t < 280) { c0.kind = "mouse"; c0.connected = true; c0.touch = true; swing(); }
     down = null; c0.yawVel = c0.pitchVel = 0;
   }
   stage.addEventListener("pointerup", endDrag); stage.addEventListener("pointercancel", endDrag);
@@ -135,7 +161,7 @@
     rot.style.display = want && (playing || G.state === "ready") && window.innerHeight > window.innerWidth ? "flex" : "none";
     if (want && playing) {
       var layout = G.sel.race ? "race" : (G.sel.pad || "aim"), key = G.sel.id;
-      if (G.sel.id === "archery") layout = "archery";
+      if (G.sel.id === "archery") layout = "archery"; else if (G.sel.id === "cricket") layout = "cricket";
       if (built !== key) build(layout, key);
     } else if (!playing) built = "";
   };
