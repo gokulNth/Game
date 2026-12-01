@@ -53,19 +53,23 @@
   .sport b{font-size:15.5px}
   .sport small{color:var(--muted);font-size:12.5px;line-height:1.35}
   .sport[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 4px rgba(255,122,89,.16)}
-  .bar{flex:none;display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:#0f1a20;border:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px 18px;margin:0 -2px}
-  .sel{flex:1 1 260px;min-width:0}
-  .sel b{display:block;font-size:18px}
-  .sel span{display:block;color:var(--muted);font-size:13px;line-height:1.4;margin-top:2px}
-  .opts{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
-  .opt{display:flex;flex-direction:column;gap:5px}
+  .dlg{position:relative;width:min(640px,100%);max-height:100%;overflow:auto;background:#0f1a20;border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 24px 70px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:18px}
+  #setup{z-index:20;background:rgba(6,12,15,.72)}
+  .dlg .x{position:absolute;right:12px;top:10px;border:0;font-size:26px;line-height:1;padding:4px 10px;color:var(--muted)}
+  .dhead{display:flex;gap:16px;align-items:center;padding-right:30px}
+  .dhead img{width:150px;aspect-ratio:16/10;object-fit:cover;border-radius:12px;flex:none;background:#0a1318}
+  .dhead b{display:block;font-size:22px}
+  .dhead span{display:block;color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:4px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+  .opt{display:flex;flex-direction:column;gap:6px;min-width:0}
   .opt h2,.opt label{margin:0;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
   .seg{display:flex;gap:4px;background:#0a1318;border-radius:11px;padding:3px}
-  .seg button{padding:7px 12px;font-size:13px;border:0;border-radius:8px;color:var(--muted)}
+  .seg button{flex:1;padding:8px 10px;font-size:13px;border:0;border-radius:8px;color:var(--muted);white-space:nowrap}
   .seg button.on{background:var(--fg);color:#0b1115}
-  input[type=range]{width:130px;accent-color:var(--accent);margin:8px 0 0}
-  .startbox{display:flex;flex-direction:column;align-items:stretch;gap:4px}
-  #startNote{margin:0;max-width:210px;font-size:11.5px}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:8px 0 0}
+  .startbox{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+  #startNote{margin:0;flex:1 1 200px;font-size:12px}
+  .startbox .go{flex:0 0 auto;min-width:160px}
   #ready .panel,#pause .panel,#over .panel{width:min(560px,100%);text-align:center}
   #ready ul{text-align:left;color:var(--muted);line-height:1.6;margin:10px 0 14px;padding-left:20px}
   .readyrow{display:flex;gap:10px;justify-content:center;margin:10px 0 14px}
@@ -78,11 +82,10 @@
   @media (max-height:520px){
     .shell{padding:10px 14px 0}h1{font-size:22px}header p{display:none}.chip{padding:5px 10px;font-size:12px}
     .sports{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px 2px}.sport small{display:none}.sport .tx{padding:7px 10px 8px}.sport b{font-size:14px}
-    .bar{padding:8px 12px;gap:10px;flex-wrap:nowrap}.sel{flex:1 1 90px}.sel span{display:none}.sel b{font-size:15px}
-    .opts{flex-wrap:nowrap;overflow-x:auto;gap:8px}.opt h2,.opt label{display:none}.seg button{padding:6px 9px;font-size:12px;white-space:nowrap}
-    #startNote{display:none}button.go{padding:9px 18px;font-size:15px}input[type=range]{width:90px}
+    .dlg{padding:12px 16px;gap:10px}.dhead img{display:none}.dhead b{font-size:17px}.dhead span{font-size:12px}.opts{grid-template-columns:repeat(3,1fr);gap:8px 12px}.seg button{padding:6px 8px;font-size:12px}
+    button.go{padding:9px 18px;font-size:15px}
   }
-  @media (max-width:700px){.shell{padding:14px 14px 0}.sports{grid-template-columns:1fr 1fr;gap:10px}.bar{gap:12px}}
+  @media (max-width:700px){.shell{padding:14px 14px 0}.sports{grid-template-columns:1fr 1fr;gap:10px}.dlg{padding:18px 16px}.dhead img{width:96px}.opts{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -108,18 +111,23 @@
       </div>
     </header>
     <div class="sports" id="sports"></div>
-    <div class="bar">
-      <div class="sel"><b id="selName"></b><span id="selHow"></span></div>
-      <div class="opts">
+  </div>
+</div>
+
+<div id="setup" class="overlay" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="selName">
+    <button type="button" class="x" id="setupX" aria-label="Close">&times;</button>
+    <div class="dhead"><img id="selImg" alt=""><div><b id="selName"></b><span id="selHow"></span></div></div>
+    <div class="opts">
         <div class="opt"><h2>Players</h2><div class="seg" id="modeSeg"><button type="button" data-v="1" class="on">1 player</button><button type="button" data-v="2">2 players</button></div></div>
         <div class="opt" id="diffWrap"><h2>Difficulty</h2><div class="seg" id="diffSeg"><button type="button" data-v="0">Easy</button><button type="button" data-v="1" class="on">Medium</button><button type="button" data-v="2">Hard</button></div></div>
         <div class="opt"><h2>Look</h2><div class="seg" id="lookSeg"><button type="button" data-v="0" class="on">Realistic</button><button type="button" data-v="1">Cel</button></div></div>
         <div class="opt"><h2>Controls</h2><div class="seg" id="ctlSeg"><button type="button" data-v="0" class="on">Auto</button><button type="button" data-v="1">On-screen</button></div></div>
+        <div class="opt" id="oversWrap" style="display:none"><h2>Overs</h2><div class="seg" id="oversSeg"><button type="button" data-v="1" class="on">1 over</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button></div></div>
         <div class="opt" id="gearWrap" style="display:none"><h2>Gearbox</h2><div class="seg" id="gearSeg"><button type="button" data-v="0" class="on">Manual</button><button type="button" data-v="1">Auto</button></div></div>
         <div class="opt" id="sensWrap"><label for="sens">Swing sensitivity</label><input id="sens" type="range" min="50" max="200" value="100"></div>
       </div>
-      <div class="startbox"><button class="go" id="start" type="button">Start</button><p class="note" id="startNote"></p></div>
-    </div>
+    <div class="startbox"><p class="note" id="startNote"></p><button class="go" id="start" type="button">Start</button></div>
   </div>
 </div>
 
