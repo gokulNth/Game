@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Low Poly Sports</title>
+<style>
+  :root{
+    --bg:#0b1115; --panel:rgba(12,20,25,.96); --line:rgba(255,255,255,.10); --fg:#eef2f1; --muted:#8fa2a8;
+    --accent:#ff7a59; --accent2:#7fe0c0; --card:#131f26;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
+    font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;background:#0b1115}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,12,15,.6)}
+  .overlay[hidden]{display:none}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;max-height:100%;overflow:auto}
+  h1{margin:0;font-size:30px;letter-spacing:-.01em}
+  h1 span{color:var(--accent)}
+  .note{font-size:13px;color:var(--muted);line-height:1.5}
+  button{font:inherit;font-weight:700;border-radius:10px;padding:10px 14px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+  button.on{background:var(--fg);color:#0b1115;border-color:var(--fg)}
+  button.go{background:var(--accent);border-color:var(--accent);color:#2a0d05;font-size:17px;padding:12px 26px}
+  button:disabled{opacity:.4;cursor:default}
+  button:focus-visible,.sport:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  /* menu */
+  #menu{background:radial-gradient(1200px 600px at 20% -10%,#17303a 0,#0b1115 60%);padding:0}
+  .shell{width:100%;height:100%;display:flex;flex-direction:column;max-width:1280px;margin:0 auto;padding:22px 28px 0}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none}
+  header p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .status{display:flex;align-items:center;gap:8px;position:relative}
+  .chip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-size:13px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#55656a;flex:none}
+  .chip.ok .dot{background:var(--accent2);box-shadow:0 0 0 4px rgba(127,224,192,.2)}
+  .chip em{font-style:normal;color:var(--muted)}
+  #phoneBtn{padding:8px 14px;font-size:13px}
+  #phonePop{position:absolute;right:0;top:46px;z-index:5;width:340px;max-height:calc(100vh - 90px);overflow:auto;background:#0f1a20;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  #phonePop[hidden]{display:none}
+  #url{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;background:#071014;border-radius:8px;padding:9px 11px;word-break:break-all;user-select:all;margin:8px 0}
+  #qr{display:none;background:#fff;border-radius:8px;padding:8px;width:max-content;margin:0 0 10px}
+  #qr img{display:block;width:140px;height:140px}
+  #phonePop ol{margin:0 0 8px;padding-left:18px;color:var(--muted);line-height:1.55;font-size:13px}
+  #srv{font-size:12px;margin:6px 0 0}#srv.bad{color:#ff9a86}
+  .sports{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding:20px 4px 20px;align-content:start}
+  .sport{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:2px solid transparent;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .12s,border-color .12s}
+  .sport:hover{transform:translateY(-2px)}
+  .sport .im{position:relative;aspect-ratio:16/9;background:#0e171c}
+  .sport img{width:100%;height:100%;object-fit:cover;display:block}
+  .sport .tags{position:absolute;left:8px;bottom:8px;display:flex;gap:5px}
+  .sport .tags i{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.04em;padding:3px 7px;border-radius:99px;background:rgba(8,14,18,.78);color:#dfeee9}
+  .sport .tx{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px}
+  .sport b{font-size:15.5px}
+  .sport small{color:var(--muted);font-size:12.5px;line-height:1.35}
+  .sport[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 4px rgba(255,122,89,.16)}
+  .dlg{position:relative;width:min(640px,100%);max-height:100%;overflow:auto;background:#0f1a20;border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 24px 70px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:18px}
+  #setup{z-index:20;background:rgba(6,12,15,.72)}
+  .dlg .x{position:absolute;right:12px;top:10px;border:0;font-size:26px;line-height:1;padding:4px 10px;color:var(--muted)}
+  .dhead{display:flex;gap:16px;align-items:center;padding-right:30px}
+  .dhead img{width:150px;aspect-ratio:16/10;object-fit:cover;border-radius:12px;flex:none;background:#0a1318}
+  .dhead b{display:block;font-size:22px}
+  .dhead span{display:block;color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:4px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+  .opt{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .opt h2,.opt label{margin:0;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .seg{display:flex;gap:4px;background:#0a1318;border-radius:11px;padding:3px}
+  .seg button{flex:1;padding:8px 10px;font-size:13px;border:0;border-radius:8px;color:var(--muted);white-space:nowrap}
+  .seg button.on{background:var(--fg);color:#0b1115}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:8px 0 0}
+  .startbox{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+  #startNote{margin:0;flex:1 1 200px;font-size:12px}
+  .startbox .go{flex:0 0 auto;min-width:160px}
+  #ready .panel,#pause .panel,#over .panel{width:min(560px,100%);text-align:center}
+  #ready ul{text-align:left;color:var(--muted);line-height:1.6;margin:10px 0 14px;padding-left:20px}
+  .readyrow{display:flex;gap:10px;justify-content:center;margin:10px 0 14px}
+  .readyrow .chip{margin:0;min-width:150px;justify-content:center}
+  #over h1{font-size:44px;color:var(--accent2)}
+  #over p{font-size:20px;margin:6px 0}
+  .row2{display:flex;gap:10px;margin-top:16px}
+  .row2 button{flex:1}
+  .esc{position:fixed;right:14px;top:10px;font-size:12px;color:rgba(255,255,255,.55);pointer-events:none}
+  @media (max-height:520px){
+    .shell{padding:10px 14px 0}h1{font-size:22px}header p{display:none}.chip{padding:5px 10px;font-size:12px}
+    .sports{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px 2px}.sport small{display:none}.sport .tx{padding:7px 10px 8px}.sport b{font-size:14px}
+    .dlg{padding:12px 16px;gap:10px}.dhead img{display:none}.dhead b{font-size:17px}.dhead span{font-size:12px}.opts{grid-template-columns:repeat(3,1fr);gap:8px 12px}.seg button{padding:6px 8px;font-size:12px}
+    button.go{padding:9px 18px;font-size:15px}
+  }
+  @media (max-width:700px){.shell{padding:14px 14px 0}.sports{grid-template-columns:1fr 1fr;gap:10px}.dlg{padding:18px 16px}.dhead img{width:96px}.opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div class="esc" id="esc" hidden>Esc to pause</div>
+
+<div id="menu" class="overlay">
+  <div class="shell">
+    <header>
+      <div><h1>Low Poly <span>Sports</span></h1><p>Your phone is the racket, bow, wand, gun and steering wheel.</p></div>
+      <div class="status">
+        <div class="chip" id="chip0"><i class="dot"></i><span>Phone 1</span><em>waiting</em></div>
+        <div class="chip" id="chip1"><i class="dot"></i><span>Phone 2</span><em>waiting</em></div>
+        <button type="button" id="phoneBtn">Connect phone</button>
+        <div id="phonePop" hidden>
+          <ol><li>Phone on the same Wi-Fi as this laptop.</li><li>Open this address on the phone (or scan):</li></ol>
+          <div id="url">looking up address...</div>
+          <div id="qr"></div>
+          <ol start="3"><li>Accept the certificate warning once (Advanced, then Proceed).</li><li>Tap <b>Start</b> and allow motion.</li></ol>
+          <p class="note" style="margin:0">No phone? Player 1 can use the mouse: move to aim, click to swing or fire, Space for A.</p>
+          <p id="srv" class="note">Server: connecting...</p>
+        </div>
+      </div>
+    </header>
+    <div class="sports" id="sports"></div>
+  </div>
+</div>
+
+<div id="setup" class="overlay" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="selName">
+    <button type="button" class="x" id="setupX" aria-label="Close">&times;</button>
+    <div class="dhead"><img id="selImg" alt=""><div><b id="selName"></b><span id="selHow"></span></div></div>
+    <div class="opts">
+        <div class="opt"><h2>Players</h2><div class="seg" id="modeSeg"><button type="button" data-v="1" class="on">1 player</button><button type="button" data-v="2">2 players</button></div></div>
+        <div class="opt" id="diffWrap"><h2>Difficulty</h2><div class="seg" id="diffSeg"><button type="button" data-v="0">Easy</button><button type="button" data-v="1" class="on">Medium</button><button type="button" data-v="2">Hard</button></div></div>
+        <div class="opt"><h2>Look</h2><div class="seg" id="lookSeg"><button type="button" data-v="0" class="on">Realistic</button><button type="button" data-v="1">Cel</button></div></div>
+        <div class="opt"><h2>Controls</h2><div class="seg" id="ctlSeg"><button type="button" data-v="0" class="on">Auto</button><button type="button" data-v="1">On-screen</button></div></div>
+        <div class="opt" id="oversWrap" style="display:none"><h2>Overs</h2><div class="seg" id="oversSeg"><button type="button" data-v="1" class="on">1 over</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button></div></div>
+        <div class="opt" id="gearWrap" style="display:none"><h2>Gearbox</h2><div class="seg" id="gearSeg"><button type="button" data-v="0" class="on">Manual</button><button type="button" data-v="1">Auto</button></div></div>
+        <div class="opt" id="sensWrap"><label for="sens">Swing sensitivity</label><input id="sens" type="range" min="50" max="200" value="100"></div>
+      </div>
+    <div class="startbox"><p class="note" id="startNote"></p><button class="go" id="start" type="button">Start</button></div>
+  </div>
+</div>
+
+<div id="ready" class="overlay" hidden>
+  <div class="panel">
+    <h1 id="rtitle">Tennis</h1>
+    <ul id="rlines"></ul>
+    <div class="readyrow" id="rrow"></div>
+    <p class="note">Hold your phone pointing at the screen, then press <b>A</b> on the phone (or click here).</p>
+    <div class="row2"><button type="button" id="rback">Back</button><button type="button" id="rgo" class="go">I'm ready</button></div>
+  </div>
+</div>
+
+<div id="pause" class="overlay" hidden>
+  <div class="panel">
+    <h1>Paused</h1>
+    <div class="row2"><button type="button" id="presume" class="go">Resume</button><button type="button" id="pmenu">Quit to menu</button></div>
+    <p class="note" style="margin-top:12px">Press B on a phone any time to re-center its aim.</p>
+  </div>
+</div>
+
+<div id="over" class="overlay" hidden>
+  <div class="panel">
+    <h1 id="otitle">Match over</h1>
+    <div id="olines"></div>
+    <div class="row2"><button type="button" id="oagain" class="go">Play again</button><button type="button" id="omenu">Menu</button></div>
+  </div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/input.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/racket.js"></script>
+<script src="js/cricket.js"></script>
+<script src="js/archery.js"></script>
+<script src="js/racing.js"></script>
+<script src="js/wand.js"></script>
+<script src="js/duel.js"></script>
+<script src="js/zombie.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
