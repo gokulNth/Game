@@ -112,7 +112,7 @@
     return ["Wizard duel, best of 3 rounds. Drain your rival's health to zero.",
       "Your phone is the wand. Hold A (CAST) and draw a shape in the air, then let go to cast it.",
       "Circle: Shield.  Triangle: Fireball.  Zigzag Z: Lightning.  V: Heal.",
-      "Press DODGE to leap aside. Spells cost mana, which refills over time. Keyboard: hold Space and move the mouse, F to dodge."];
+      "On-screen buttons: tap a spell to cast it. Press DODGE to leap aside. Spells cost mana, which refills over time. Keyboard: hold Space and move the mouse, F to dodge."];
   };
 
   Wand.prototype.build = function () {
@@ -178,7 +178,13 @@
 
   Wand.prototype.readHuman = function (w, dt) {
     var c = w.ctrl, K = Input.keys, H = Input.keyHits;
-    if (this.canAct(w)) {
+    if (this.canAct(w) && c.touch) {
+      // on-screen buttons: one tap casts a spell, no drawing needed
+      var rq = c.spellReq; c.spellReq = null;
+      if (rq && w.cd <= 0) this.cast(w, rq);
+      var dq = c.dodgeReq; c.dodgeReq = 0; if (dq) this.dodge(w, dq);
+      w.tracing = false; w.cur = [0, 0];
+    } else if (this.canAct(w)) {
       if (c.aDown && w.cd <= 0 && !w.tracing) { w.tracing = true; w.pts = [[0, 0]]; w.ref = [c.yaw, c.pitch]; w.last = [0, 0]; w.tr0 = this.t; }
       if (w.tracing) {
         var x = c.yaw - w.ref[0], y = c.pitch - w.ref[1];
@@ -363,8 +369,8 @@
     ctx.fillText("Round " + this.round, cx, vp.y + s * 1.3);
     for (var i = 0; i < ROUNDS; i++) { ctx.fillStyle = i < w.wins ? "#7be89a" : "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(cx - s * 1.2 + i * s * 0.9, vp.y + s * 2.4, s * 0.3, 0, TAU); ctx.fill(); ctx.fillStyle = i < o.wins ? "#ff7a6a" : "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(cx - s * 1.2 + i * s * 0.9, vp.y + s * 3.4, s * 0.3, 0, TAU); ctx.fill(); }
     // spell guide
-    var gw = s * 5.2, gx = cx - gw * 2, gy = vp.y + vp.h - s * 4.2;
-    ORDER.forEach(function (k, n) {
+    var gw = s * 5.2, gx = cx - gw * 2, gy = vp.y + vp.h - s * 4.2, tch = w.ctrl && w.ctrl.touch;
+    if (!tch) ORDER.forEach(function (k, n) {
       var sp = SPELLS[k], x = gx + n * gw, ok = w.mana >= sp.cost;
       ctx.globalAlpha = ok ? 1 : 0.4; ctx.fillStyle = "rgba(10,20,30,.72)"; ctx.fillRect(x + 2, gy, gw - 4, s * 3.7);
       ctx.strokeStyle = sp.col; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ICONS[k](ctx, x + gw / 2, gy + s * 1.3, s * 0.8);
@@ -387,7 +393,7 @@
     }
     // prompts
     ctx.textAlign = "center";
-    if (this.state === "fight" && w.cd <= 0 && !w.tracing && !w.dead) { ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.font = "600 " + s * 0.95 + "px " + F; ctx.fillText("Hold A and draw a shape. D to dodge.", cx, vp.y + vp.h - s * 5.6 - (w.shield > 0 ? s * 1.2 : 0)); }
+    if (this.state === "fight" && w.cd <= 0 && !w.tracing && !w.dead) { ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.font = "600 " + s * 0.95 + "px " + F; ctx.fillText(w.ctrl && w.ctrl.touch ? "Tap a spell. Dodge left or right." : "Hold A and draw a shape. D to dodge.", cx, vp.y + vp.h - s * 5.6 - (w.shield > 0 ? s * 1.2 : 0)); }
     if (w.msgT > 0) { ctx.globalAlpha = Math.min(1, w.msgT * 2); ctx.font = "800 " + s * 2.4 + "px " + F; ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillText(w.msg, cx + 2, vp.y + vp.h * 0.7 + 2); ctx.fillStyle = w.msgCol; ctx.fillText(w.msg, cx, vp.y + vp.h * 0.7); ctx.globalAlpha = 1; }
     if (o.msgT > 0 && (o.msg === "Blocked!" || o.msg === "Dodged!" || o.msg[0] === "-" || o.msg === "Shield!" || o.msg.indexOf("health") > 0)) { ctx.globalAlpha = Math.min(1, o.msgT * 2); ctx.font = "800 " + s * 1.8 + "px " + F; ctx.fillStyle = o.msgCol; ctx.fillText(o.msg, cx, vp.y + vp.h * 0.32); ctx.globalAlpha = 1; }
     if (this.state === "intro") { ctx.font = "900 " + s * 4 + "px " + F; ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 6; var tx = this.stT > 1 ? "Round " + this.round : "FIGHT!"; ctx.strokeText(tx, cx, vp.y + vp.h * 0.36); ctx.fillText(tx, cx, vp.y + vp.h * 0.36); }
