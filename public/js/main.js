@@ -4,7 +4,7 @@
   var L = window.LPS, E = L.E, Input = L.Input;
   var $ = function (id) { return document.getElementById(id); };
   var canvas = $("stage"), ctx = canvas.getContext("2d");
-  var W = 0, H = 0, scale = 1, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var W = 0, H = 0, scale = 1, DPR = Math.min(window.devicePixelRatio || 1, (window.matchMedia && matchMedia("(pointer:coarse)").matches) ? 1.5 : 2);
 
   var SPORTS = [
     { id: "tennis", name: "Tennis", blurb: "Serve and rally. Swing the phone to hit.", make: function (G) { return new L.Racket(G, "tennis"); } },
@@ -38,7 +38,7 @@
   // ----------------------------------------------------------- settings
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem("lps") || "{}"); } catch (e) { saved = {}; }
-  function save() { try { localStorage.setItem("lps", JSON.stringify({ sport: G.sel.id, mode: G.mode, diff: G.diff, overs: G.overs, auto: G.auto, look: G.look, ctl: L.Touch.forced ? 1 : 0, sens: $("sens").value })); } catch (e) { /* optional */ } }
+  function save() { try { localStorage.setItem("lps", JSON.stringify({ sport: G.sel.id, mode: G.mode, diff: G.diff, overs: G.overs, auto: G.auto, look: G.look, gfx: G.gfx, ctl: L.Touch.forced ? 1 : 0, sens: $("sens").value })); } catch (e) { /* optional */ } }
 
   // -------------------------------------------------------------- audio
   var ac = null;
@@ -164,6 +164,7 @@
   bindSeg("diffSeg", function (v) { G.diff = v; save(); });
   bindSeg("oversSeg", function (v) { G.overs = v; save(); });
   bindSeg("ctlSeg", function (v) { L.Touch.forced = v === 1; save(); refreshStart(); });
+  G.gfx = 0; bindSeg("gfxSeg", function (v) { G.gfx = v; scale = v === 1 ? 0.55 : 1; resize(); save(); });
   G.look = 0; bindSeg("lookSeg", function (v) { G.look = v; save(); });
   bindSeg("gearSeg", function (v) { G.auto = v === 1; save(); });
   $("sens").addEventListener("input", function () { Input.setSens(parseInt($("sens").value, 10) / 100); save(); });
@@ -305,11 +306,11 @@
     else { ctx.fillStyle = "#0c1f24"; ctx.fillRect(0, 0, W, H); }
     // adaptive render scale
     acc += dt; nFrames++;
-    if (nFrames >= 45) {
+    if (nFrames >= 24) {
       var avg = acc / nFrames * 1000; acc = 0; nFrames = 0;
-      if (G.state === "play") {
-        if (avg > 26 && scale > 0.5) { scale = Math.max(0.5, scale - 0.15); resize(); }
-        else if (avg < 14 && scale < 1) { scale = Math.min(1, scale + 0.1); resize(); }
+      if (G.state === "play" && !G.gfx) {
+        if (avg > 21 && scale > 0.5) { scale = Math.max(0.5, scale - 0.15); resize(); }
+        else if (avg < 12 && scale < 1) { scale = Math.min(1, scale + 0.1); resize(); }
       }
     }
     requestAnimationFrame(frame);
@@ -320,6 +321,7 @@
   if (saved.mode) { G.mode = saved.mode; setSeg("modeSeg", G.mode); }
   if (saved.ctl) { L.Touch.forced = true; setSeg("ctlSeg", 1); }
   if (saved.overs) { G.overs = saved.overs; setSeg("oversSeg", G.overs); }
+  if (saved.gfx) { G.gfx = 1; setSeg("gfxSeg", 1); scale = 0.55; }
   if (saved.look !== undefined) { G.look = saved.look; setSeg("lookSeg", G.look); }
   if (saved.diff !== undefined) { G.diff = saved.diff; setSeg("diffSeg", G.diff); }
   if (saved.auto) { G.auto = true; setSeg("gearSeg", 1); }
