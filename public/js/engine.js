@@ -321,8 +321,8 @@
         dz += z;
       }
       if (maxx < left || minx > right || maxy < top || miny > bot) return null;
-      if (maxx - minx < 0.3 && maxy - miny < 0.3) return null;
-      return { s: sc, d: dz / n, col: tri.col, a: tri.a, tri: tri, n3: full ? 3 : 0 };
+      if (maxx - minx < 1.1 && maxy - miny < 1.1) return null;
+      return { s: sc, d: dz / n, col: tri.col, a: tri.a, tri: tri, n3: full ? 3 : 0, big: maxx - minx > 7 || maxy - miny > 7 };
     }
     function paint(o) {
       var s = o.s;
@@ -336,7 +336,7 @@
         fc = "rgb(" + Math.round(q[0] + (hzc[0] - q[0]) * fk) + "," + Math.round(q[1] + (hzc[1] - q[1]) * fk) + "," + Math.round(q[2] + (hzc[2] - q[2]) * fk) + ")";
       }
       ctx.fillStyle = fc; ctx.fill();
-      if (o.a === 1) { ctx.strokeStyle = fc; ctx.stroke(); }
+      if (o.a === 1 && o.big) { ctx.strokeStyle = fc; ctx.stroke(); }
       if (o.a !== 1) ctx.globalAlpha = 1;
       var tr = o.tri;
       if (E.cel && tr.e && o.n3 === 3) {
